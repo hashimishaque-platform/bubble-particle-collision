@@ -82,6 +82,34 @@ const G3 = 'Collision efficiency, exact limits';
   if (bad) { console.error('generalised Sutherland checks failed'); process.exitCode = 1; }
 }
 
+// ---- generalised Sutherland equation against the computed flow around a clean bubble ----
+// Same particle as in Dukhin's model problem (Stokes drag only, no settling, no added mass, Stokes number K3),
+// but in the Navier-Stokes flow at Re = 10, 50 and 100. The computed flow has a lower interception efficiency than
+// potential flow, so the comparison is made on the loss by inertia: E with inertia divided by E without it, against
+// E_GSE / E_Su. Potential flow is the limit at high Re, so the gap has to close as Re rises.
+{
+  const G = 'Generalised Sutherland equation against the computed flow, clean bubble';
+  const rp = 0.01;
+  let bad = false;
+  for (const K of [0.003, 0.01]) {
+    const g = F.ecGSE(rp, K).E / F.ecSutherland(rp);
+    let prevGap = Infinity;
+    for (const Re of [10, 50, 100]) {
+      const ratio = (q) => {
+        const st = solve(Re, 'free', q), ev = F.psiEvaluator(st), sample = F.flowSampler(st);
+        return F.collisionInertial(sample, ev, { rp, ws: 0, St: K, beta: 0 }, { z0: -10 }).E / F.collisionStream(ev, rp, 0).E;
+      };
+      const a = ratio('normal'), b = ratio('fine');
+      add(G, `Re = ${Re}, ${RATIO} = 0.01, K<sub>3</sub> = ${K}: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>`,
+        fx(g, 4), fx(a, 4), fx(b, 4), Re === 100 ? 'Dai et al. (1998); potential flow is the limit at high Re, and the gap closes as Re rises' : 'Dai et al. (1998)');
+      const gap = Math.abs(a - g);
+      if (!(a < 1) || !(gap < prevGap) || Math.abs(a / b - 1) > 0.01) bad = true;
+      prevGap = gap;
+    }
+  }
+  if (bad) { console.error('generalised Sutherland against the computed flow failed'); process.exitCode = 1; }
+}
+
 // ---- collision, computed flows ----
 const G4 = 'Collision efficiency, immobile surface, interception only';
 for (const Re of [1, 10, 50, 100]) {

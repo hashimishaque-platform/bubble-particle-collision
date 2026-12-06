@@ -184,6 +184,54 @@
   "source": "Dukhin's model problem, solved here by bisection on the paths; difference +153.73 %"
  },
  {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 10, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.7688",
+  "normal": "0.8861",
+  "fine": "0.8863",
+  "source": "Dai et al. (1998)"
+ },
+ {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 50, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.7688",
+  "normal": "0.8475",
+  "fine": "0.8477",
+  "source": "Dai et al. (1998)"
+ },
+ {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 100, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.7688",
+  "normal": "0.8305",
+  "fine": "0.8305",
+  "source": "Dai et al. (1998); potential flow is the limit at high Re, and the gap closes as Re rises"
+ },
+ {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 10, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.5101",
+  "normal": "0.6951",
+  "fine": "0.6954",
+  "source": "Dai et al. (1998)"
+ },
+ {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 50, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.5101",
+  "normal": "0.6197",
+  "fine": "0.6199",
+  "source": "Dai et al. (1998)"
+ },
+ {
+  "group": "Generalised Sutherland equation against the computed flow, clean bubble",
+  "label": "Re = 100, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub>",
+  "expected": "0.5101",
+  "normal": "0.5904",
+  "fine": "0.5906",
+  "source": "Dai et al. (1998); potential flow is the limit at high Re, and the gap closes as Re rises"
+ },
+ {
   "group": "Collision efficiency, immobile surface, interception only",
   "label": "E / (d<sub>p</sub>/d<sub>b</sub>)² for small particles, Re = 1",
   "expected": "1.73 (Yoon and Luttrell: 1.77)",
