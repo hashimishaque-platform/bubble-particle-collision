@@ -321,6 +321,16 @@ cent for K<sub>3</sub> up to 0.01 and part at larger Stokes numbers. The equatio
 for particles lighter than water.
 </p>
 <p>
+Figure 2 draws the equation as a red dashed line, up to K<sub>3</sub> = 0.01, next to the
+curve with inertia. The two are not the same model. The equation assumes potential flow and a
+particle without settling, while the red line uses the computed flow and the full particle
+motion. A second set of checks therefore puts the equation's own particle into the computed flow
+around a clean bubble. That flow brings fewer particles to the surface than potential flow, so
+the checks compare the loss by inertia: E with inertia divided by E without it. At Re = 10 the
+computed loss is much smaller than the equation predicts. The gap closes as Re rises, because
+the flow comes closer to potential flow, but at Re = 100 it is still about 8 to 16 per cent.
+</p>
+<p>
 In the PIV figures the error is small away from the bubble and large next to it. An
 interrogation window close to the surface averages over a steep velocity gradient and partly
 over the bubble itself, where there are no tracers. That is a property of window-based PIV,
@@ -584,6 +594,7 @@ the ranges below where it can, and the notes under each result say when a case i
 
 const CHECKS = /*CHECKS*/;
 const RHO_L = 998.2, MU = 1.002e-3, SIGMA = 0.0728, RHO_G = 1.2;
+const GSE_K3_MAX = 0.01;           // Figure 2 draws the generalised Sutherland equation up to this K3, the range of the checks
 const PRESETS = [
   ['quartz', 'Quartz', 2650], ['chalcopyrite', 'Chalcopyrite', 4200], ['galena', 'Galena', 7500],
   ['coal', 'Coal', 1300], ['glass', 'Glass beads', 2500], ['polystyrene', 'Polystyrene', 1050], ['other', 'Other', null],
@@ -1042,15 +1053,34 @@ function drawEfficiency(c) {
   for (let k = 0; k < N; k++) ds.push(dMin * Math.pow(dMax / dMin, k / (N - 1)));
   const bub = { db: c.inp.db, U: c.U, rhoL: RHO_L, mu: MU };
   const rigid = c.inp.surf === 'rigid';
-  const Eg = [], Ei = [], Ec = [], Ey = [];
+  const Eg = [], Ei = [], Ec = [], Ey = [], Es = [];
   for (const dp of ds) {
     const p = particleParams(bub, { dp, rhop: c.inp.rhop });
     Ei.push(collisionStream(c.st.ev, p.rp, 0).E);
     Eg.push(collisionStream(c.st.ev, p.rp, p.ws).E);
     if (rigid) { Ec.push(ecWeberPaddock(p.rp, c.Re)); Ey.push(ecYoonLuttrell(p.rp, c.Re)); }
     else { Ec.push(ecSutherland(p.rp)); Ey.push(p.rp + p.rp * p.rp); }
+    Es.push(!rigid && p.K3 > 0 && p.K3 <= GSE_K3_MAX ? ecGSE(p.rp, p.K3).E : null);
   }
-  c.fig2 = { ds, Eg, Ei, Ec, Ey, rigid };
+  // generalised Sutherland equation, mobile surface, particles heavier than water, up to K3 = GSE_K3_MAX
+  const gse = [];
+  if (!rigid) {
+    const K3 = (dp) => particleParams(bub, { dp, rhop: c.inp.rhop }).K3;
+    if (K3(dMin) > 0 && K3(dMin) <= GSE_K3_MAX) {
+      let dEnd = dMax;
+      if (K3(dMax) > GSE_K3_MAX) {
+        let lo = dMin, hi = dMax;
+        for (let k = 0; k < 60; k++) { const m = Math.sqrt(lo * hi); if (K3(m) <= GSE_K3_MAX) lo = m; else hi = m; }
+        dEnd = lo;
+      }
+      const n = 120;
+      for (let k = 0; k < n; k++) {
+        const dp = dMin * Math.pow(dEnd / dMin, k / (n - 1)), p = particleParams(bub, { dp, rhop: c.inp.rhop });
+        gse.push([dp, ecGSE(p.rp, p.K3).E]);
+      }
+    }
+  }
+  c.fig2 = { ds, Eg, Ei, Ec, Ey, Es, rigid };
   const curve = c.curve || [];
   const all = Eg.concat(Ei, Ec, Ey, curve.map((q) => q[1]), c.Einr ? [c.Einr.E] : []).filter((v) => v > 0);
   const eLo = Math.pow(10, Math.floor(Math.log10(Math.min(...all))));
@@ -1084,11 +1114,13 @@ function drawEfficiency(c) {
     i: { 'stroke-width': 1.3, 'stroke-dasharray': '6 4' },
     g: { 'stroke-width': 1.8 },
     r: { stroke: '#cc0000', 'stroke-width': 1.4 },
+    s: { stroke: '#cc0000', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' },
   };
   line(ds, Ey, STY.y);
   line(ds, Ec, STY.c);
   line(ds, Ei, STY.i);
   line(ds, Eg, STY.g);
+  if (gse.length > 1) line(gse.map((q) => q[0]), gse.map((q) => q[1]), STY.s);
   if (curve.length > 1) {
     line(curve.map((q) => q[0]), curve.map((q) => q[1]), STY.r);
     for (const q of curve) el(g, 'circle', { cx: xs(q[0]), cy: ys(q[1]), r: 2.2, fill: '#cc0000' });
@@ -1100,6 +1132,7 @@ function drawEfficiency(c) {
   // legend, lower right, where the curves never are
   const ent = [['interception and settling', STY.g]];
   if (curve.length > 1) ent.push(['with inertia as well', STY.r]);
+  if (gse.length > 1) ent.push(['generalised Sutherland', STY.s]);
   ent.push(['interception only', STY.i]);
   ent.push([rigid ? 'Weber and Paddock' : 'Sutherland', STY.c]);
   ent.push([rigid ? 'Yoon and Luttrell' : 'Stokes flow limit', STY.y]);
@@ -1117,7 +1150,11 @@ function drawEfficiency(c) {
   if (c.curve === null) red = ' Red: with inertia as well, still being computed.';
   else if (!curve.length) red = ' Inertia is negligible for all these particles (Stokes number below 0.001).';
   else red = ` Red: this model with inertia as well, computed at ${curve.length} sizes from a Stokes number of 0.001 upwards.`;
-  $('cap2').innerHTML = `<b>Figure 2.</b> Collision efficiency for the bubble in Figure 1 and particles of density ${Math.round(c.inp.rhop)} kg/m³. Black: this model without inertia, solid with settling, dashed for interception alone.${red} ${corr} Cross: the chosen particle without inertia${c.Einr ? '; open circle: with inertia' : ''}.`;
+  let gTxt = '';
+  if (!rigid) gTxt = gse.length > 1
+    ? ` Red dashed: Dukhin's generalised Sutherland equation, drawn up to a Stokes number K<sub>3</sub> of ${GSE_K3_MAX}, where the checks find it within a few per cent of particle paths in potential flow. It assumes potential flow, the limit at high Re, and leaves out settling, so it need not match the red line; the checks compare the two for the same particle.`
+    : ' The generalised Sutherland equation is not drawn: it is defined only for particles heavier than water.';
+  $('cap2').innerHTML = `<b>Figure 2.</b> Collision efficiency for the bubble in Figure 1 and particles of density ${Math.round(c.inp.rhop)} kg/m³. Black: this model without inertia, solid with settling, dashed for interception alone.${red}${gTxt} ${corr} Cross: the chosen particle without inertia${c.Einr ? '; open circle: with inertia' : ''}.`;
 }
 
 // ---------- results table ----------
@@ -1824,11 +1861,11 @@ $('dl1p').addEventListener('click', () => {
 $('dl2').addEventListener('click', () => {
   if (!needCurrent() || !current.fig2) return;
   const f = current.fig2, inr = new Map((current.curve || []).map((q) => [q[0], q[1]]));
-  const rows = f.ds.map((d, k) => [d, f.Ei[k], f.Eg[k], f.Ec[k], f.Ey[k]]);
-  for (const [d, E] of inr) rows.push([d, '', '', '', '', E]);
+  const rows = f.ds.map((d, k) => [d, f.Ei[k], f.Eg[k], f.Ec[k], f.Ey[k], ''].concat(f.rigid ? [] : [f.Es[k] === null ? '' : f.Es[k]]));
+  for (const [d, E] of inr) rows.push([d, '', '', '', '', E].concat(f.rigid ? [] : ['']));
   rows.sort((a, b) => a[0] - b[0]);
   const names = f.rigid ? ['E_WeberPaddock', 'E_YoonLuttrell'] : ['E_Sutherland', 'E_rp_plus_rp2'];
-  saveFile('figure2-collision-efficiency.csv', toCSV('Figure 2: collision efficiency against particle diameter', [`bubble ${current.inp.db} m, ${f.rigid ? 'immobile' : 'mobile'} surface, Re = ${current.Re}`, 'E_withInertia: computed from particle paths with inertia, only at some diameters'], ['particle_diameter_m', 'E_interception', 'E_interception_settling'].concat(names, ['E_withInertia']), rows), 'text/csv');
+  saveFile('figure2-collision-efficiency.csv', toCSV('Figure 2: collision efficiency against particle diameter', [`bubble ${current.inp.db} m, ${f.rigid ? 'immobile' : 'mobile'} surface, Re = ${current.Re}`, 'E_withInertia: computed from particle paths with inertia, only at some diameters'].concat(f.rigid ? [] : [`E_GSE: generalised Sutherland equation (Dai et al. 1998), for K3 up to ${GSE_K3_MAX}`]), ['particle_diameter_m', 'E_interception', 'E_interception_settling'].concat(names, ['E_withInertia'], f.rigid ? [] : ['E_GSE']), rows), 'text/csv');
 });
 $('dl3').addEventListener('click', () => {
   if (!pivRes) return;

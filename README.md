@@ -52,7 +52,9 @@ were used.
   gradient and added mass) and finds the collision efficiency from interception, settling and
   inertia, next to the Sutherland, Weber-Paddock and Yoon-Luttrell correlations. For a mobile
   surface it also gives Dukhin's generalised Sutherland equation, which includes inertia (Dai et
-  al. 1998), checked against particle paths in potential flow.
+  al. 1998), checked against particle paths in potential flow. Figure 2 draws it next to the
+  curve with inertia, and further checks compare its loss by inertia with the computed flow
+  around a clean bubble at Re = 10, 50 and 100.
 - Renders two synthetic PIV frames of tracers that move with the computed flow and evaluates them
   with FFT cross-correlation, a sub-pixel peak fit, a second pass with window offset and the
   normalised median test. Because the exact flow is known, every PIV vector can be checked, which
@@ -144,6 +146,13 @@ about three minutes.
 | Potential flow, particle with Stokes drag only, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: GSE against integrated paths | 0.02306 | 0.02358 |  | Dukhin's model problem, solved here by bisection on the paths; difference +2.25 % |
 | Potential flow, particle with Stokes drag only, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: GSE against integrated paths | 0.01530 | 0.01574 |  | Dukhin's model problem, solved here by bisection on the paths; difference +2.87 % |
 | Potential flow, particle with Stokes drag only, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.1: GSE against integrated paths (a large Stokes number, where the two part) | 0.00564 | 0.01430 |  | Dukhin's model problem, solved here by bisection on the paths; difference +153.73 % |
+| **Generalised Sutherland equation against the computed flow, clean bubble** | | | | |
+| Re = 10, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.7688 | 0.8861 | 0.8863 | Dai et al. (1998) |
+| Re = 50, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.7688 | 0.8475 | 0.8477 | Dai et al. (1998) |
+| Re = 100, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.003: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.7688 | 0.8305 | 0.8305 | Dai et al. (1998); potential flow is the limit at high Re, and the gap closes as Re rises |
+| Re = 10, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.5101 | 0.6951 | 0.6954 | Dai et al. (1998) |
+| Re = 50, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.5101 | 0.6197 | 0.6199 | Dai et al. (1998) |
+| Re = 100, d<sub>p</sub>/d<sub>b</sub> = 0.01, K<sub>3</sub> = 0.01: E with inertia / E without, against E<sub>GSE</sub> / E<sub>Su</sub> | 0.5101 | 0.5904 | 0.5906 | Dai et al. (1998); potential flow is the limit at high Re, and the gap closes as Re rises |
 | **Collision efficiency, immobile surface, interception only** | | | | |
 | E / (d<sub>p</sub>/d<sub>b</sub>)² for small particles, Re = 1 | 1.73 (Yoon and Luttrell: 1.77) | 1.72 | 1.72 | Weber and Paddock (1983) |
 | E / (d<sub>p</sub>/d<sub>b</sub>)² for small particles, Re = 10 | 2.98 (Yoon and Luttrell: 2.90) | 2.93 | 2.93 | Weber and Paddock (1983) |

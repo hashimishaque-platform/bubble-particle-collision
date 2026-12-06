@@ -13,7 +13,8 @@ The project stays theoretical: no measured data and no data from any research ce
 ## Generalised Sutherland equation
 - [x] Add Dukhin's generalised Sutherland equation for mobile surfaces, as given by Dai, Fornasiero and Ralston (2000), verified against numbers worked from the paper. (2026-11-15)
   The full text of Dai et al. (1998, 2000) could not be reached, so no table values from the papers are used. The equation is taken as reprinted by Sajjad and Otsuki (2022, eqs. 3 to 6), checked to equal the form with 2 E_Su sin²θ_t in the denominator, its limit K3 → 0 (Sutherland), and particle paths in potential flow (within 3 % for K3 up to 0.01).
-- [ ] Plot it with the inertial curve for clean bubbles and add a check row comparing the two.
+- [x] Plot it with the inertial curve for clean bubbles and add a check row comparing the two. (2026-12-06)
+  Drawn as a red dashed line in Figure 2 up to K3 = 0.01, the range checked against particle paths. The checks put the equation's particle (Stokes drag only, no settling) into the computed flow and compare E with inertia divided by E without it; the gap to the equation closes from Re = 10 to 100 and is 8 to 16 % at Re = 100.
 
 ## Partly mobile surface
 - [ ] Mixed boundary condition for a stagnant cap: no slip for θ below the cap angle, shear-free above it; checks that cap angles of 0° and 180° reproduce the two existing cases.
