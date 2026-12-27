@@ -46,6 +46,38 @@ for (const Re of [0.1, 10, 50, 100]) {
     Re < 1 ? 'Mei, Klausner and Lawrence (1994); Hadamard-Rybczynski limit 16/Re = 160' : 'Mei, Klausner and Lawrence (1994)');
 }
 
+// ---- stagnant cap: mixed surface condition ----
+// No slip for theta below the cap angle (counted from the rear stagnation point), shear-free above it. A cap of 0°
+// has to give the clean bubble and a cap of 180° the immobile surface, on the same grid, to the last digit.
+{
+  const G = 'Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it';
+  const capSolve = (Re, deg, q) => {
+    const key = `${Re}|cap${deg}|${q}`;
+    if (!cache.has(key)) cache.set(key, F.solveFlow(Re, 'cap', Object.assign({ tol: 1e-9, maxIt: 100000, capDeg: deg }, F.gridFor(Re, 'cap', q, deg))));
+    return cache.get(key);
+  };
+  const same = (a, b) => a.psi.every((v, k) => v === b.psi[k]) && a.zeta.every((v, k) => v === b.zeta[k]);
+  let bad = false;
+  for (const Re of [50, 100]) {
+    for (const [deg, surf, name] of [[0, 'free', 'clean (mobile) surface'], [180, 'rigid', 'immobile surface']]) {
+      const ref = (q) => solve(Re, surf, q), cap = (q) => capSolve(Re, deg, q);
+      const show = (st) => surf === 'rigid' ? `${fx(F.dragCoefficient(st).cd, 4)}, ${fx(F.wakeLength(st), 3)}` : fx(F.dragCoefficient(st).cd, 4);
+      add(G, `Cap angle ${deg}°, Re = ${Re}: drag coefficient${surf === 'rigid' ? ' and wake length / diameter' : ''} against the ${name}`,
+        `${show(ref('normal'))}; fine grid: ${show(ref('fine'))}`, show(cap('normal')), show(cap('fine')), 'Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid');
+      for (const q of ['normal', 'fine']) if (!same(ref(q), cap(q)) || F.dragCoefficient(ref(q)).cd !== F.dragCoefficient(cap(q)).cd) bad = true;
+    }
+  }
+  // a half-covered bubble lies between the two: drag on both grids, against the clean and the immobile values
+  for (const Re of [50]) {
+    const lo = F.dragCoefficient(solve(Re, 'free', 'fine')).cd, hi = F.dragCoefficient(solve(Re, 'rigid', 'fine')).cd;
+    const a = F.dragCoefficient(capSolve(Re, 90, 'normal')).cd, b = F.dragCoefficient(capSolve(Re, 90, 'fine')).cd;
+    add(G, `Cap angle 90°, Re = ${Re}: drag coefficient between the clean and the immobile surface`, `${fx(lo, 3)} to ${fx(hi, 3)}`, fx(a, 4), fx(b, 4),
+      'Bounds from the two limits; Cuenot, Magnaudet and Spennato (1997)');
+    if (!(a > lo && a < hi && b > lo && b < hi) || Math.abs(a / b - 1) > 0.02) bad = true;
+  }
+  if (bad) { console.error('stagnant cap checks failed'); process.exitCode = 1; }
+}
+
 // ---- collision, exact limits (analytic stream functions) ----
 const G3 = 'Collision efficiency, exact limits';
 {

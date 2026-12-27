@@ -73,9 +73,10 @@ const ANALYTIC = {
 };
 
 // Grid used by the page: 'normal' or 'fine'. A mobile (shear-free) surface has a thin boundary layer above
-// Re of about 20 and needs a finer radial spacing.
-function gridFor(Re, surface, quality) {
+// Re of about 20 and needs a finer radial spacing. A stagnant cap of 180° is an immobile surface.
+function gridFor(Re, surface, quality, capDeg) {
   const fine = quality === 'fine';
+  if (surface === 'cap' && capDeg >= 180) surface = 'rigid';
   if (surface === 'rigid') return fine ? { M: 120, dxi: 0.018 } : { M: 90, dxi: 0.025 };
   if (Re < 20) return fine ? { M: 120, dxi: 0.018 } : { M: 90, dxi: 0.025 };
   return fine ? { M: 120, dxi: 0.009 } : { M: 90, dxi: 0.0125 };
@@ -83,7 +84,7 @@ function gridFor(Re, surface, quality) {
 
 // ---------- Navier-Stokes solver ----------
 // Stream function and vorticity on a grid uniform in xi = ln r and theta.
-// surface: 'rigid' (no slip) or 'free' (shear-free, clean bubble).
+// surface: 'rigid' (no slip), 'free' (shear-free, clean bubble) or 'cap' (stagnant cap, see noSlipMask).
 function makeGrid(Re, opts) {
   opts = opts || {};
   const Rmax = opts.Rmax || (Re < 1 ? 300 : Re < 10 ? 120 : 60);
@@ -92,12 +93,30 @@ function makeGrid(Re, opts) {
   return { N, M, dxi: Math.log(Rmax) / N, dth: Math.PI / M, Rmax };
 }
 
+// Stagnant cap model (Sadhal and Johnson 1983; Cuenot, Magnaudet and Spennato 1997): surfactant
+// swept to the rear makes the surface immobile there. With theta counted from the rear stagnation point, the
+// surface has no slip for theta below the cap angle and is shear-free above it. A cap of 0° is a clean bubble,
+// a cap of 180° a fully immobile surface. Returns 1 for every surface node with no slip. The edge of the cap
+// falls on the grid, so the cap angle is resolved to one grid spacing in theta.
+function capAngleOf(surface, capDeg) {
+  if (surface === 'rigid') return 180;
+  if (surface === 'free') return 0;
+  if (surface !== 'cap' || !isFinite(capDeg)) throw new Error('surface must be rigid, free or cap with a cap angle');
+  return Math.min(Math.max(capDeg, 0), 180);
+}
+function noSlipMask(capDeg, M, dth) {
+  const m = new Uint8Array(M + 1), cap = capDeg * Math.PI / 180;
+  for (let j = 1; j < M; j++) m[j] = j * dth < cap - 1e-12 ? 1 : 0;
+  return m;
+}
+
 function createState(Re, surface, opts) {
   const g = makeGrid(Re, opts);
   const { N, M, dxi, dth } = g;
   const W = M + 1;
+  const capDeg = capAngleOf(surface, opts && opts.capDeg);
   const st = {
-    Re, surface, N, M, W, dxi, dth, Rmax: g.Rmax,
+    Re, surface, capDeg, noSlip: noSlipMask(capDeg, M, dth), N, M, W, dxi, dth, Rmax: g.Rmax,
     psi: new Float64Array((N + 1) * W), zeta: new Float64Array((N + 1) * W),
     e2: new Float64Array(N + 1), em: new Float64Array(N + 1),
     s: new Float64Array(W), c: new Float64Array(W), cot: new Float64Array(W),
@@ -109,13 +128,14 @@ function createState(Re, surface, opts) {
     st.s[j] = Math.sin(t); st.c[j] = Math.cos(t);
     st.cot[j] = j > 0 && j < M ? st.c[j] / st.s[j] : 0;
   }
-  // start from the Stokes solution of the right kind
+  // start from the Stokes solution of the right kind (for a cap, the one of the larger part of the surface)
+  const startRigid = capDeg >= 90;
   for (let i = 0; i <= N; i++) {
     const r = Math.exp(i * dxi);
     for (let j = 0; j <= M; j++) {
       const s2 = st.s[j] * st.s[j];
       const k = i * W + j;
-      if (surface === 'rigid') { st.psi[k] = 0.5 * s2 * (r * r - 1.5 * r + 0.5 / r); st.zeta[k] = -1.5 * s2 / r; }
+      if (startRigid) { st.psi[k] = 0.5 * s2 * (r * r - 1.5 * r + 0.5 / r); st.zeta[k] = -1.5 * s2 / r; }
       else { st.psi[k] = 0.5 * s2 * (r * r - r); st.zeta[k] = -s2 / r; }
     }
   }
@@ -145,7 +165,7 @@ function iterate(st, nIter) {
     // vorticity on the bubble surface
     for (let j = 1; j < M; j++) {
       let zw;
-      if (st.surface === 'rigid') zw = -(8 * psi[W + j] - psi[2 * W + j]) * ix2 / 2;      // no slip: zeta = -psi_xixi
+      if (st.noSlip[j]) zw = -(8 * psi[W + j] - psi[2 * W + j]) * ix2 / 2;      // no slip: zeta = -psi_xixi
       else zw = -2 * (4 * psi[W + j] - psi[2 * W + j]) * ix;                              // shear free: zeta = -2 psi_xi
       zeta[j] += lamW * (zw - zeta[j]);
     }
@@ -249,11 +269,12 @@ function stateFromSnapshot(Re, surface, g, snap) {
 // ---------- quantities from a solution ----------
 function wallData(st) {
   const { N, M, W, dxi, dth, psi, zeta, s, c } = st;
+  const cap = st.surface === 'cap';
   const zw = new Float64Array(M + 1), zx = new Float64Array(M + 1), ut = new Float64Array(M + 1);
   for (let j = 0; j <= M; j++) {
     zw[j] = zeta[j];
     zx[j] = (-3 * zeta[j] + 4 * zeta[W + j] - zeta[2 * W + j]) / (2 * dxi);
-    ut[j] = j > 0 && j < M ? -((4 * psi[W + j] - psi[2 * W + j]) / (2 * dxi)) / s[j] : 0;   // u_theta at the wall
+    ut[j] = j > 0 && j < M && !(cap && st.noSlip[j]) ? -((4 * psi[W + j] - psi[2 * W + j]) / (2 * dxi)) / s[j] : 0;   // u_theta at the wall
   }
   return { zw, zx, ut };
 }
@@ -267,6 +288,7 @@ function dragCoefficient(st) {
     const friction = -(8 / Re) * trap((j) => zw[j] * s[j]);
     return { cd: pressure + friction, pressure, friction };
   }
+  const shear = st.surface === 'cap' ? -(8 / Re) * trap((j) => (st.noSlip[j] ? zw[j] * s[j] : 0)) : 0;
   // shear-free surface: pressure from the tangential momentum balance (with convection), plus normal viscous stress
   const dut = (j) => (j === 0 ? (ut[1] - ut[0]) / dth : j === M ? (ut[M] - ut[M - 1]) / dth : (ut[j + 1] - ut[j - 1]) / (2 * dth));
   const uts = (j) => ut[j] * s[j];
@@ -274,17 +296,20 @@ function dragCoefficient(st) {
   const conv = 2 * trap((j) => -ut[j] * dut(j) * s[j] * s[j]);
   const visc = (4 / Re) * trap((j) => zx[j] * s[j]);
   const normal = -(16 / Re) * trap((j) => duts(j) * c[j]);
-  return { cd: conv + visc + normal, pressure: conv + visc, friction: normal };
+  // A stagnant cap adds the shear stress on its no-slip part, where u_theta = 0 makes the other terms reduce to
+  // those of the immobile surface; on the shear-free part the shear stress is zero.
+  return { cd: conv + visc + normal + shear, pressure: conv + visc, friction: normal + shear };
 }
 
-// Separation angle from the front stagnation point in degrees (rigid surface), or null if the flow stays attached.
+// Separation angle from the front stagnation point in degrees (rigid surface, or the no-slip part of a stagnant
+// cap), or null if the flow stays attached.
 function separationAngle(st) {
-  if (st.surface !== 'rigid') return null;
-  const { M, dth } = st;
+  if (st.surface === 'free') return null;
+  const { M, dth, noSlip } = st;
   const { zw } = wallData(st);
   // the front part of the wall (theta near pi) has zeta < 0; a recirculation region at the rear has zeta > 0
   for (let j = 1; j < M - 1; j++) {
-    if (zw[j] > 0 && zw[j + 1] <= 0) {
+    if (noSlip[j] && noSlip[j + 1] && zw[j] > 0 && zw[j + 1] <= 0) {
       const t = (j + zw[j] / (zw[j] - zw[j + 1])) * dth;
       return 180 - t * 180 / Math.PI;
     }
@@ -327,7 +352,7 @@ function psiEvaluator(st) {
     if (x < 1) {
       // Taylor expansion about the wall in xi: psi = a1 xi + a2 xi^2 + a3 xi^3, matched to the wall data and to row 1
       const h = Math.log(r);
-      if (st.surface === 'rigid') {
+      if (st.surface === 'rigid' || (st.surface === 'cap' && th < st.capDeg * Math.PI / 180)) {
         // psi_xixi(0) = -zeta_w ; psi_xixixi(0) from zeta_xi: psi = -zeta_w h^2/2 + b h^3 with b fitted to row 1
         const a2 = -wallTh(zw, th) / 2;
         const p1 = atI(1, th);
@@ -373,7 +398,7 @@ function nodeFields(st) {
         else pX = (psi[k + W] - psi[k - W]) / (2 * dxi);
         ur = pT / (r2 * s[j]); ut = -pX / (r2 * s[j]);
       }
-      if (i === 0) { ur = 0; if (st.surface === 'rigid') ut = 0; }
+      if (i === 0) { ur = 0; if (st.noSlip[j]) ut = 0; }
       ux[k] = ur * s[j] + ut * c[j];
       uz[k] = ur * c[j] - ut * s[j];
     }
@@ -627,7 +652,7 @@ function collisionInertial(sample, evalPsi, pp, opts) {
 if (typeof module !== 'undefined') {
   module.exports = {
     GRAV, cdRigid, cdClean, sepAngleClift, terminalVelocity, ecSutherland, ecGaudin, ecYoonLuttrell, ecWeberPaddock, ecGSE, potentialSampler, ANALYTIC,
-    gridFor, makeGrid, createState, iterate, solveFlow, solveFlowSteps, progressSnapshot, stateFromSnapshot, wallData, dragCoefficient, separationAngle, wakeLength,
+    gridFor, makeGrid, capAngleOf, noSlipMask, createState, iterate, solveFlow, solveFlowSteps, progressSnapshot, stateFromSnapshot, wallData, dragCoefficient, separationAngle, wakeLength,
     psiEvaluator, nodeFields, flowSampler, particleParams, collisionStream, streamOffset, trajectory, tracer,
     collisionInertialSteps, collisionInertial,
   };

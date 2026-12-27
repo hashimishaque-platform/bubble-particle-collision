@@ -30,7 +30,15 @@ the iteration diverges). Iteration stops when the largest change of ζ per sweep
 the largest |ζ|, is below 10⁻⁸ on the page and 10⁻⁹ in the checks.
 
 **Boundary conditions.** On the surface ψ = 0, and either the velocity is zero (immobile
-surface) or the shear stress is zero (mobile surface). At the outer boundary the flow is
+surface) or the shear stress is zero (mobile surface). The stagnant cap model (Sadhal and
+Johnson 1983; Cuenot, Magnaudet and Spennato 1997) mixes the two: with θ counted from the rear
+stagnation point, the surface has no slip for θ below the cap angle and is shear-free above it.
+The edge of the cap falls on the grid, so the cap angle is resolved to one grid spacing in θ
+(2° on the normal grid, 1.5° on the fine grid). Its drag adds the shear stress on the no-slip
+part to the terms of the shear-free surface. A cap of 0° gives the same fields as the clean
+bubble and a cap of 180° the same fields as the immobile surface, to the last digit, on the
+same grid. A cap of 180° uses the grid of the immobile surface, any smaller cap the grid of
+the mobile one. At the outer boundary the flow is
 uniform, ψ = r² sin²θ / 2 and ζ = 0. On the axis ψ = 0 and ζ = 0.
 
 **Drag** follows from the surface vorticity and its normal derivative. **Wake length** and
