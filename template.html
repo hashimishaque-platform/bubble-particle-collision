@@ -382,7 +382,10 @@ E²ζ = (Re/2) [ u·∇ζ − 2 ζ u_ϖ/ϖ ]          ϖ = r sin θ, distance fr
 E²  = e^(−2ξ) [ ∂²/∂ξ² − ∂/∂ξ + ∂²/∂θ² − cot θ ∂/∂θ ]</pre>
 <p>
 On the bubble surface ψ = 0, and either the velocity is zero (immobile surface, as with
-frother) or the shear stress is zero (clean surface). Far away the flow is uniform. The
+frother) or the shear stress is zero (clean surface). The solver also has the stagnant cap
+model of a partly contaminated bubble (Sadhal and Johnson 1983; Cuenot, Magnaudet and Spennato
+1997): no slip at the rear up to a cap angle, zero shear stress in front of it. The form does not
+offer it yet; the checks below test it. Far away the flow is uniform. The
 equations are discretised with second-order central differences; the convection terms use
 deferred correction, with first-order upwind differences in the matrix and the central
 difference as a lagged source, so the converged result is second order everywhere. The stream
@@ -545,6 +548,8 @@ the ranges below where it can, and the notes under each result say when a case i
 <li>Khosla, P. K.; Rubin, S. G. A diagonally dominant second-order accurate implicit scheme. <i>Computers and Fluids</i> 2 (1974) 207 to 209.</li>
 <li>Schiller, L.; Naumann, A. Über die grundlegenden Berechnungen bei der Schwerkraftaufbereitung. <i>Z. Ver. Dtsch. Ing.</i> 77 (1933) 318 to 320.</li>
 <li>Mei, R.; Klausner, J. F.; Lawrence, C. J. A note on the history force on a spherical bubble at finite Reynolds number. <i>Phys. Fluids</i> 6 (1994) 418 to 420.</li>
+<li>Sadhal, S. S.; Johnson, R. E. Stokes flow past bubbles and drops partially coated with thin films. Part 1. Stagnant cap of surfactant film: exact solution. <i>J. Fluid Mech.</i> 126 (1983) 237 to 250. <a href="https://doi.org/10.1017/S0022112083000130" target="_blank" rel="noopener">doi:10.1017/S0022112083000130</a></li>
+<li>Cuenot, B.; Magnaudet, J.; Spennato, B. The effects of slightly soluble surfactants on the flow around a spherical bubble. <i>J. Fluid Mech.</i> 339 (1997) 25 to 53. <a href="https://doi.org/10.1017/S0022112097005053" target="_blank" rel="noopener">doi:10.1017/S0022112097005053</a></li>
 <li>Maxey, M. R.; Riley, J. J. Equation of motion for a small rigid sphere in a nonuniform flow. <i>Phys. Fluids</i> 26 (1983) 883 to 889.</li>
 <li>Cox, S. M.; Matthews, P. C. Exponential time differencing for stiff systems. <i>J. Comput. Phys.</i> 176 (2002) 430 to 455.</li>
 <li>Sutherland, K. L. Physical chemistry of flotation. XI. Kinetics of the flotation process. <i>J. Phys. Chem.</i> 52 (1948) 394 to 425.</li>

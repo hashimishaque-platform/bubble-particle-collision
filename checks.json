@@ -112,6 +112,46 @@
   "source": "Mei, Klausner and Lawrence (1994)"
  },
  {
+  "group": "Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it",
+  "label": "Cap angle 0°, Re = 50: drag coefficient against the clean (mobile) surface",
+  "expected": "0.6753; fine grid: 0.6744",
+  "normal": "0.6753",
+  "fine": "0.6744",
+  "source": "Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid"
+ },
+ {
+  "group": "Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it",
+  "label": "Cap angle 180°, Re = 50: drag coefficient and wake length / diameter against the immobile surface",
+  "expected": "1.5670, 0.422; fine grid: 1.5713, 0.413",
+  "normal": "1.5670, 0.422",
+  "fine": "1.5713, 0.413",
+  "source": "Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid"
+ },
+ {
+  "group": "Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it",
+  "label": "Cap angle 0°, Re = 100: drag coefficient against the clean (mobile) surface",
+  "expected": "0.3771; fine grid: 0.3757",
+  "normal": "0.3771",
+  "fine": "0.3757",
+  "source": "Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid"
+ },
+ {
+  "group": "Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it",
+  "label": "Cap angle 180°, Re = 100: drag coefficient and wake length / diameter against the immobile surface",
+  "expected": "1.0684, 0.874; fine grid: 1.0769, 0.879",
+  "normal": "1.0684, 0.874",
+  "fine": "1.0769, 0.879",
+  "source": "Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid"
+ },
+ {
+  "group": "Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it",
+  "label": "Cap angle 90°, Re = 50: drag coefficient between the clean and the immobile surface",
+  "expected": "0.674 to 1.571",
+  "normal": "1.2885",
+  "fine": "1.3000",
+  "source": "Bounds from the two limits; Cuenot, Magnaudet and Spennato (1997)"
+ },
+ {
   "group": "Collision efficiency, exact limits",
   "label": "Stokes flow, interception, d<sub>p</sub>/d<sub>b</sub> = 0.05",
   "expected": "3.6905 × 10<sup>−3</sup>",

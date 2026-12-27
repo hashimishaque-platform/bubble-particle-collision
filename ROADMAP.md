@@ -17,7 +17,8 @@ The project stays theoretical: no measured data and no data from any research ce
   Drawn as a red dashed line in Figure 2 up to K3 = 0.01, the range checked against particle paths. The checks put the equation's particle (Stokes drag only, no settling) into the computed flow and compare E with inertia divided by E without it; the gap to the equation closes from Re = 10 to 100 and is 8 to 16 % at Re = 100.
 
 ## Partly mobile surface
-- [ ] Mixed boundary condition for a stagnant cap: no slip for θ below the cap angle, shear-free above it; checks that cap angles of 0° and 180° reproduce the two existing cases.
+- [x] Mixed boundary condition for a stagnant cap: no slip for θ below the cap angle, shear-free above it; checks that cap angles of 0° and 180° reproduce the two existing cases. (2026-12-27)
+  Surface 'cap' in `flow.js`, with θ counted from the rear stagnation point and the cap edge on the grid. Caps of 0° and 180° give fields identical to the clean and the immobile surface at Re = 50 and 100 on both grids; a 90° cap at Re = 50 lies between the two drags. The form does not offer the cap yet.
 - [ ] Drag against cap angle compared with published low-Re results (Sadhal and Johnson 1983), using values taken from the paper only.
 - [ ] Form field for the cap angle and a figure of collision efficiency against cap angle.
 

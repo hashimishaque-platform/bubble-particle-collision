@@ -104,7 +104,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). New models need a source and a check.
 
 | Part | Method |
 |---|---|
-| Flow | Stream function and vorticity on a grid uniform in ln r and θ. Second-order central differences, with deferred correction for the convection terms. SOR for the stream function, under-relaxation for the vorticity. |
+| Flow | Stream function and vorticity on a grid uniform in ln r and θ. Second-order central differences, with deferred correction for the convection terms. The surface is immobile, mobile, or a stagnant cap (no slip at the rear up to a cap angle). SOR for the stream function, under-relaxation for the vorticity. |
 | Drag | From the surface vorticity and its normal derivative. |
 | Particles | Maxey-Riley equation without the history and lift forces, added-mass coefficient 1/2. Fourth-order Runge-Kutta, or an exponential integrator below a Stokes number of 0.02, where the equation is stiff. |
 | Collision efficiency | Exact from the particle stream function for particles without inertia; bisection on trajectories that start 8 bubble radii upstream for particles with inertia. |
@@ -115,7 +115,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). New models need a source and a check.
 ## Checks
 
 `node checks.js` runs every check below and writes `checks.json`, which the page shows. It takes
-about three minutes.
+about five minutes.
 
 | Check | Expected | Normal grid | Fine grid | Source |
 |---|---|---|---|---|
@@ -135,6 +135,12 @@ about three minutes.
 | Drag coefficient, Re = 10 | 2.477 | 2.442 | 2.441 | Mei, Klausner and Lawrence (1994) |
 | Drag coefficient, Re = 50 | 0.678 | 0.675 | 0.674 | Mei, Klausner and Lawrence (1994) |
 | Drag coefficient, Re = 100 | 0.375 | 0.377 | 0.376 | Mei, Klausner and Lawrence (1994) |
+| **Stagnant cap: no slip at the rear up to the cap angle, shear-free in front of it** | | | | |
+| Cap angle 0°, Re = 50: drag coefficient against the clean (mobile) surface | 0.6753; fine grid: 0.6744 | 0.6753 | 0.6744 | Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid |
+| Cap angle 180°, Re = 50: drag coefficient and wake length / diameter against the immobile surface | 1.5670, 0.422; fine grid: 1.5713, 0.413 | 1.5670, 0.422 | 1.5713, 0.413 | Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid |
+| Cap angle 0°, Re = 100: drag coefficient against the clean (mobile) surface | 0.3771; fine grid: 0.3757 | 0.3771 | 0.3757 | Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid |
+| Cap angle 180°, Re = 100: drag coefficient and wake length / diameter against the immobile surface | 1.0684, 0.874; fine grid: 1.0769, 0.879 | 1.0684, 0.874 | 1.0769, 0.879 | Limit of the stagnant cap model (Sadhal and Johnson 1983); identical fields on the same grid |
+| Cap angle 90°, Re = 50: drag coefficient between the clean and the immobile surface | 0.674 to 1.571 | 1.2885 | 1.3000 | Bounds from the two limits; Cuenot, Magnaudet and Spennato (1997) |
 | **Collision efficiency, exact limits** | | | | |
 | Stokes flow, interception, d<sub>p</sub>/d<sub>b</sub> = 0.05 | 3.6905 × 10<sup>−3</sup> | 3.6905 × 10<sup>−3</sup> |  | Exact for Stokes flow; Gaudin (1957) for small particles |
 | Potential flow, interception, d<sub>p</sub>/d<sub>b</sub> = 0.05 | 0.15012 | 0.15012 |  | Exact for potential flow; Sutherland (1948) for small particles |
@@ -205,7 +211,8 @@ newer.
 
 - Steady, axisymmetric flow past a spherical bubble, so the bubble diameter is limited to 1.2 mm
   with frother (Re below about 160) and 0.7 mm in clean water.
-- The surface is either fully immobile or fully mobile.
+- The page offers a fully immobile or a fully mobile surface. The solver also has a stagnant cap,
+  tested in the checks, but the form does not offer it yet.
 - Collision only, not attachment: no film drainage, no surface forces. The particle does not
   disturb the flow.
 - The swarm figure is kinematic: potential flow around each bubble (no wakes), fields simply
